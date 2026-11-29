@@ -273,13 +273,32 @@ python3 .claude/pagespeed/scripts/psi.py compare antes.json despues.json
 
 此脚本会请求全部四个类别，不限制发现的数量，并把需要人工检查或出错的审计列为待办检查。`.agents/skills/pagespeed-audit/scripts/psi.py` 中的脚本仍然只测量性能。使用 `--full` 时，ZIP 会以 `scripts/psi_full.py` 的名称包含此脚本。
 
+### 聊天与 PDF 交付（新增）
+
+完整审计结束后，Claude 会在聊天中给出摘要，并提供包含完整报告的可下载 PDF。PDF 的每一页页脚都包含 PSI 测试的日期和时间（链接到真实报告）、实际使用的 AI，以及链接到本仓库的署名“Skill desarrollada por Lulubumps”。如果缺少时间或已验证的链接，PDF 会注明，而不是自行编造。
+
+```bash
+pip install reportlab
+python3 .claude/pagespeed/scripts/render_report_pdf.py report.json report.pdf
+```
+
+生成器只负责排版 Claude 根据证据撰写的报告；它不会自行审计，也不会撰写建议。**ReportLab 是可选依赖**，仅生成 PDF 时需要：技能的其余部分仍只使用 Python 标准库。如果环境无法创建 PDF，Claude 仍会提供摘要并说明原因。在完整 ZIP 中，生成器位于 `scripts/render_report_pdf.py`。
+
+### 发现项跟进（新增）
+
+比较基线与跟进结果时，Claude 会保留每个发现项的身份（最终 URL、设备、类别和审计 ID），并根据证据给出状态：已解决、已改善、无变化、已恶化、新增或未验证。缺失的审计不算通过。如果设备、最终 URL 或 Lighthouse 版本不一致，或某次运行被拦截，`compare` 不会输出指标，也不会声称有任何改善。
+
+### 与 Codex 保持同步（新增）
+
+Codex 扩展是唯一来源。`python3 tools/sync_claude_from_codex.py` 会重新生成 Claude 版本（`.claude/pagespeed/`、`.claude/agents/` 和 `CLAUDE.md`），`--check` 用于验证两者是否一致。如果工具所适配的 Codex 文本发生变化，它会停止并指出具体语句。两个扩展不一致时，测试会失败。
+
 ## 测试
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-测试覆盖指标标准化、URL 验证、拦截页面检测，以及 Codex 和 Claude 子代理的一致性。`tests/fixtures/` 中的用例数据是**合成数据**，复现 API v5 的结构，不是实际测量。修改子代理指令时，请同时更新 `.md` 和 `.toml`。一致性测试会报告差异。（新增）`tests/test_claude_psi.py` 会检查脚本是否覆盖四个类别、八个 Claude 子代理是否只读、新增的四个是否与 Codex 版本一致，以及完整 ZIP 中是否没有失效路径。
+测试覆盖指标标准化、URL 验证、拦截页面检测，以及 Codex 和 Claude 子代理的一致性。`tests/fixtures/` 中的用例数据是**合成数据**，复现 API v5 的结构，不是实际测量。修改子代理指令时，请同时更新 `.md` 和 `.toml`。一致性测试会报告差异。（新增）`tests/test_claude_psi.py` 会检查脚本是否覆盖四个类别、八个 Claude 子代理是否只读、Claude 扩展是否与 Codex 扩展一致、PDF 每一页是否都有页脚和链接，以及完整 ZIP 中是否没有失效路径。未安装 ReportLab 时会跳过 PDF 测试。
 
 ## 适用范围
 

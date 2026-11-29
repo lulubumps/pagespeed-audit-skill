@@ -273,13 +273,32 @@ python3 .claude/pagespeed/scripts/psi.py compare antes.json despues.json
 
 Este script solicita as quatro categorias, não limita o número de achados e informa as auditorias manuais ou com erro como verificações pendentes. O script de `.agents/skills/pagespeed-audit/scripts/psi.py` continua medindo apenas desempenho. Com `--full`, o ZIP inclui este script como `scripts/psi_full.py`.
 
+### Entrega no chat e em PDF (Novo)
+
+Ao terminar uma auditoria completa, o Claude entrega um resumo no chat e um PDF para download com o relatório completo. Cada página do PDF traz um rodapé com a data e a hora do teste do PSI (com link para o relatório real), a IA utilizada e o crédito «Skill desarrollada por Lulubumps» com link para este repositório. Se faltar a data ou o link verificado, o PDF informa isso em vez de inventar.
+
+```bash
+pip install reportlab
+python3 .claude/pagespeed/scripts/render_report_pdf.py report.json report.pdf
+```
+
+O gerador apenas diagrama um relatório que o Claude redige a partir das evidências; não faz a auditoria nem escreve recomendações. **O ReportLab é uma dependência opcional**, necessária só para o PDF: o restante da skill continua usando apenas a biblioteca padrão do Python. Se o ambiente não puder criar o PDF, o Claude ainda entrega o resumo e informa o que impediu. No ZIP completo, o gerador é `scripts/render_report_pdf.py`.
+
+### Acompanhamento de achados (Novo)
+
+Ao comparar uma linha de base com um acompanhamento, o Claude mantém a identidade de cada achado (URL final, dispositivo, categoria e ID da auditoria) e atribui um status com base nas evidências: resolvido, melhorado, sem mudança, piorado, novo ou não verificado. Uma auditoria ausente não conta como aprovada. Se dispositivos, URLs finais ou versões do Lighthouse não coincidirem, ou se uma execução tiver sido bloqueada, o `compare` não retorna métricas e nenhuma melhoria é afirmada.
+
+### Sincronização com o Codex (Novo)
+
+A extensão do Codex é a fonte. `python3 tools/sync_claude_from_codex.py` regenera a do Claude (`.claude/pagespeed/`, `.claude/agents/` e `CLAUDE.md`), e `--check` verifica se estão sincronizadas. Se mudar um trecho do Codex que a ferramenta adapta, ela para e indica qual. Os testes falham se as duas extensões divergirem.
+
 ## Testes
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-Os testes cobrem normalização de métricas, validação de URLs, páginas bloqueadas e paridade entre os subagentes de Codex e Claude. Os arquivos em `tests/fixtures/` são **sintéticos** e reproduzem a estrutura da API v5. Ao mudar um subagente, atualize seu `.md` e `.toml` juntos. O teste de paridade identifica divergências. (Novo) `tests/test_claude_psi.py` verifica se o script cobre as quatro categorias, se os oito subagentes do Claude são somente leitura, se os quatro novos coincidem com os do Codex e se o ZIP completo não tem caminhos quebrados.
+Os testes cobrem normalização de métricas, validação de URLs, páginas bloqueadas e paridade entre os subagentes de Codex e Claude. Os arquivos em `tests/fixtures/` são **sintéticos** e reproduzem a estrutura da API v5. Ao mudar um subagente, atualize seu `.md` e `.toml` juntos. O teste de paridade identifica divergências. (Novo) `tests/test_claude_psi.py` verifica se o script cobre as quatro categorias, se os oito subagentes do Claude são somente leitura, se a extensão do Claude coincide com a do Codex, se o PDF traz rodapé e links em todas as páginas e se o ZIP completo não tem caminhos quebrados. Os testes do PDF são ignorados se o ReportLab não estiver instalado.
 
 ## Escopo
 

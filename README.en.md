@@ -273,13 +273,32 @@ python3 .claude/pagespeed/scripts/psi.py compare antes.json despues.json
 
 This script requests all four categories, does not cap the number of findings and reports manual or errored audits as pending checks. The script in `.agents/skills/pagespeed-audit/scripts/psi.py` still measures performance only. With `--full`, the ZIP ships this script as `scripts/psi_full.py`.
 
+### Chat and PDF delivery (New)
+
+When a full audit finishes, Claude delivers a chat summary and a downloadable PDF with the complete report. Every PDF page carries a footer with the date and time of the PSI test (linked to the actual report), the AI actually used and the credit “Skill desarrollada por Lulubumps” linked to this repository. When a timestamp or verified link is missing, the PDF says so instead of inventing one.
+
+```bash
+pip install reportlab
+python3 .claude/pagespeed/scripts/render_report_pdf.py report.json report.pdf
+```
+
+The renderer only lays out a report that Claude writes from the evidence; it does not audit or write recommendations. **ReportLab is an optional dependency** needed only for the PDF: the rest of the skill still uses only the Python standard library. If the environment cannot create the PDF, Claude still delivers the summary and says what prevented it. In the full ZIP the renderer is `scripts/render_report_pdf.py`.
+
+### Finding follow-up (New)
+
+When comparing a baseline with a follow-up, Claude keeps each finding's identity (final URL, device, category and audit ID) and assigns a status based on evidence: resolved, improved, unchanged, regressed, new or unverified. A missing audit is not a pass. If devices, final URLs or Lighthouse versions differ, or a run was blocked, `compare` reports no metrics and no improvement is claimed.
+
+### Staying in sync with Codex (New)
+
+The Codex extension is the source of truth. `python3 tools/sync_claude_from_codex.py` regenerates the Claude one (`.claude/pagespeed/`, `.claude/agents/` and `CLAUDE.md`), and `--check` verifies that they match. If Codex text that the tool adapts changes, it stops and names the sentence. The tests fail if the two extensions diverge.
+
 ## Tests
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-Tests cover metric normalization, URL validation, detection of blocked pages and parity between Codex and Claude subagents. The fixtures in `tests/fixtures/` are **synthetic** and reproduce the v5 API structure without using real measurements. When changing a subagent, update its `.md` and `.toml` together. The parity test detects differences. (New) `tests/test_claude_psi.py` checks that the script covers all four categories, that the eight Claude subagents are read-only, that the four new ones match the Codex versions and that the full ZIP has no broken paths.
+Tests cover metric normalization, URL validation, detection of blocked pages and parity between Codex and Claude subagents. The fixtures in `tests/fixtures/` are **synthetic** and reproduce the v5 API structure without using real measurements. When changing a subagent, update its `.md` and `.toml` together. The parity test detects differences. (New) `tests/test_claude_psi.py` checks that the script covers all four categories, that the eight Claude subagents are read-only, that the Claude extension matches the Codex one, that the PDF has its footer and links on every page and that the full ZIP has no broken paths. The PDF tests are skipped when ReportLab is not installed.
 
 ## Scope
 
